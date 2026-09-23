@@ -63,7 +63,7 @@ portfolio/
 │   ├── rycha.png          # Foto de perfil
 │   └── icone.jpg          # Favicon
 └── 📑 docs/               # Documentos
-    └── RychardssonDev.pdf # Currículo
+  └── Rychardsson_Gonzaga.pdf # Currículo
 ```
 
 ---
@@ -81,6 +81,10 @@ cd Portfolio
 
 # Abra o index.html no navegador
 # Ou use um servidor local como Live Server (VS Code)
+
+# Para regenerar o CSS compilado após alterar as classes Tailwind
+npm install
+npm run build:css
 ```
 
 ### Método 2: GitHub Pages

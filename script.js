@@ -99,8 +99,16 @@ const Utils = {
 
   // Logger personalizado
   log: {
-    info: (message, ...args) => console.log(`ℹ️ ${message}`, ...args),
-    success: (message, ...args) => console.log(`✅ ${message}`, ...args),
+    info: (message, ...args) => {
+      if (new URLSearchParams(window.location.search).has("debug")) {
+        console.log(`ℹ️ ${message}`, ...args);
+      }
+    },
+    success: (message, ...args) => {
+      if (new URLSearchParams(window.location.search).has("debug")) {
+        console.log(`✅ ${message}`, ...args);
+      }
+    },
     warning: (message, ...args) => console.warn(`⚠️ ${message}`, ...args),
     error: (message, ...args) => console.error(`❌ ${message}`, ...args),
   },
@@ -192,6 +200,7 @@ const MobileMenuModule = {
     }
 
     this.bindEvents(button, menu, links);
+    this.syncAria(menu, false);
     this.isInitialized = true;
     Utils.log.success("Menu mobile inicializado");
   },
@@ -220,11 +229,20 @@ const MobileMenuModule = {
 
   toggle(menu) {
     menu.classList.toggle("hidden");
+    this.syncAria(menu, this.isOpen(menu));
     Utils.log.info(`Menu mobile ${this.isOpen(menu) ? "aberto" : "fechado"}`);
   },
 
   close(menu) {
     menu.classList.add("hidden");
+    this.syncAria(menu, false);
+  },
+
+  syncAria(menu, isOpen) {
+    const button = DOMManager.get("mobileMenuButton");
+    if (!button) return;
+    button.setAttribute("aria-expanded", String(isOpen));
+    button.setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
   },
 
   isOpen(menu) {
@@ -243,7 +261,7 @@ const ThemeModule = {
     if (this.isInitialized) return;
 
     const savedTheme = localStorage.getItem("theme") || "dark";
-    this.applyTheme(savedTheme);
+    this.applyTheme(savedTheme, { persist: false });
     this.bindEvents();
     this.isInitialized = true;
     Utils.log.success(`Tema inicializado: ${savedTheme}`);
@@ -260,13 +278,16 @@ const ThemeModule = {
     });
   },
 
-  applyTheme(theme) {
+  applyTheme(theme, { persist = true } = {}) {
     const body = DOMManager.get("body");
     const isLight = theme === "light";
 
-    body.classList.toggle("light-theme", isLight);
+    document.documentElement.classList.toggle("light-theme", isLight);
+    if (body) body.classList.toggle("light-theme", isLight);
     this.updateIcons(isLight);
-    localStorage.setItem("theme", theme);
+    if (persist) {
+      localStorage.setItem("theme", theme);
+    }
     this.currentTheme = theme;
   },
 
@@ -629,6 +650,12 @@ const FormModule = {
   },
 
   handleSubmit(event, form) {
+    const honey = form.querySelector('input[name="_honey"]');
+    if (honey && honey.value.trim()) {
+      event.preventDefault();
+      return;
+    }
+
     const validation = this.validateForm();
 
     if (!validation.isValid) {
@@ -679,9 +706,15 @@ const FormModule = {
   },
 
   showErrors(errors) {
-    const message = errors.join("\n");
-    alert(message);
-    Utils.log.warning("Erro de validação:", errors);
+    const box = document.getElementById("form-errors");
+    if (box) {
+      box.textContent = errors.join(" ");
+      box.classList.remove("hidden");
+      box.focus?.();
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      Utils.log.warning("Erro de validação:", errors);
+    }
   },
 };
 
@@ -808,8 +841,7 @@ const PortfolioApp = {
   ],
 
   async init() {
-    console.log("PortfolioApp.init() chamado");
-    Utils.log.info("🚀 Inicializando Portfolio...");
+    Utils.log.info("Inicializando Portfolio...");
 
     try {
       // Inicializar módulos em sequência
@@ -842,13 +874,9 @@ const PortfolioApp = {
 /**
  * ===== INICIALIZAÇÃO =====
  */
-console.log("Script carregado completamente");
-
 document.addEventListener("DOMContentLoaded", () => {
-  console.log("DOM Content Loaded - iniciando app");
   try {
     PortfolioApp.init();
-    console.log("Portfolio App inicializado com sucesso");
   } catch (error) {
     console.error("Erro ao inicializar Portfolio App:", error);
   }
